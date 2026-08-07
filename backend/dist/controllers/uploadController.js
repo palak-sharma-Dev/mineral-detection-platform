@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.uploadImageController = uploadImageController;
 const upload_1 = __importDefault(require("../models/upload"));
 const aiService_1 = require("../services/aiService");
+const exifService_1 = require("../services/exifService");
 async function uploadImageController(req, res) {
     const user = req.user;
     if (!user) {
@@ -14,6 +15,15 @@ async function uploadImageController(req, res) {
     if (!req.file) {
         return res.status(400).json({ status: "error", message: "No file provided" });
     }
+    const { latitude, longitude } = req.body;
+    const exifLocation = (0, exifService_1.extractExifLocation)(req.file.path);
+    const selectedLocation = exifLocation ??
+        (latitude && longitude
+            ? {
+                latitude: Number(latitude),
+                longitude: Number(longitude),
+            }
+            : null);
     const upload = await upload_1.default.create({
         userId: user.id,
         originalFileName: req.file.originalname,
@@ -22,6 +32,11 @@ async function uploadImageController(req, res) {
         fileSize: req.file.size,
         uploadStatus: "uploaded",
         predictionStatus: "pending",
+        metadata: selectedLocation
+            ? {
+                location: selectedLocation,
+            }
+            : {},
     });
     try {
         const jobId = await (0, aiService_1.submitPredictionJob)(req.file.path);

@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import Upload from "../models/upload";
 import { submitPredictionJob, pollPredictionForUpload } from "../services/aiService";
+import { extractExifLocation } from "../services/exifService";
 
 export async function uploadImageController(req: Request, res: Response) {
   const user = req.user;
@@ -12,15 +13,33 @@ export async function uploadImageController(req: Request, res: Response) {
     return res.status(400).json({ status: "error", message: "No file provided" });
   }
 
-  const upload = await Upload.create({
-    userId: user.id,
-    originalFileName: req.file.originalname,
-    storedFileName: req.file.filename,
-    fileType: req.file.mimetype,
-    fileSize: req.file.size,
-    uploadStatus: "uploaded",
-    predictionStatus: "pending",
-  });
+  const { latitude, longitude } = req.body;
+
+const exifLocation = extractExifLocation(req.file.path);
+
+const selectedLocation =
+  exifLocation ??
+  (latitude && longitude
+    ? {
+        latitude: Number(latitude),
+        longitude: Number(longitude),
+      }
+    : null);
+
+const upload = await Upload.create({
+  userId: user.id,
+  originalFileName: req.file.originalname,
+  storedFileName: req.file.filename,
+  fileType: req.file.mimetype,
+  fileSize: req.file.size,
+  uploadStatus: "uploaded",
+  predictionStatus: "pending",
+  metadata: selectedLocation
+  ? {
+      location: selectedLocation,
+    }
+  : {},
+});
 
   try {
     const jobId = await submitPredictionJob(req.file.path);

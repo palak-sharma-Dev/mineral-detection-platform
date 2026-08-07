@@ -6,6 +6,7 @@ import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { SidebarLayout } from "@/components/layout/SidebarLayout";
 import { Container } from "@/components/ui/Container";
 import { apiRequest } from "@/lib/api";
+import LocationPreview from "./locationpreview";
 
 interface UploadHistoryItem {
   _id: string;
@@ -16,6 +17,14 @@ interface UploadHistoryItem {
   predictionError?: string;
   confidenceScore?: number;
   detectedMinerals?: string[];
+
+  metadata?: {
+    location?: {
+      latitude: number;
+      longitude: number;
+    };
+  };
+
   createdAt: string;
   updatedAt?: string;
 }
@@ -240,6 +249,21 @@ export default function HistoryPage() {
                         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">File Name</p>
                         <p className="mt-2 break-words text-sm font-semibold text-white">{selectedUpload.originalFileName}</p>
                       </div>
+                      <div className="rounded-2xl border border-white/10 bg-zinc-950/70 p-4">
+  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">
+    Prediction Data
+  </p>
+
+  {selectedUpload.predictionStatus === "completed" && selectedUpload.prediction ? (
+    <pre className="mt-3 max-h-72 overflow-auto rounded-xl bg-black/30 p-3 text-xs leading-6 text-zinc-300">
+      {JSON.stringify(selectedUpload.prediction, null, 2)}
+    </pre>
+  ) : (
+    <p className="mt-3 text-sm leading-6 text-amber-100">
+      Pending AI Analysis
+    </p>
+  )}
+</div>
                       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
                         <div className="rounded-2xl border border-white/10 bg-zinc-950/70 p-4">
                           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">Uploaded</p>
@@ -252,6 +276,49 @@ export default function HistoryPage() {
                       </div>
                       <div className="rounded-2xl border border-white/10 bg-zinc-950/70 p-4">
                         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">Prediction Data</p>
+                        <div className="rounded-2xl border border-white/10 bg-zinc-950/70 p-4">
+  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">
+    Survey Location
+  </p>
+
+  <div className="rounded-2xl border border-white/10 bg-zinc-950/70 p-4">
+  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">
+    Survey Location
+  </p>
+
+  {selectedUpload.metadata?.location ? (
+    <div className="mt-3 space-y-2">
+      <p className="text-sm text-zinc-200">
+        <span className="font-medium text-zinc-400">Latitude:</span>{" "}
+        {selectedUpload.metadata.location.latitude}
+      </p>
+
+      <p className="text-sm text-zinc-200">
+        <span className="font-medium text-zinc-400">Longitude:</span>{" "}
+        {selectedUpload.metadata.location.longitude}
+      </p>
+
+      <LocationPreview
+        latitude={selectedUpload.metadata.location.latitude}
+        longitude={selectedUpload.metadata.location.longitude}
+      />
+
+      <a
+        href={`https://www.google.com/maps?q=${selectedUpload.metadata.location.latitude},${selectedUpload.metadata.location.longitude}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-2 inline-block text-sm font-semibold text-[color:var(--primary)] transition hover:underline"
+      >
+        View on Google Maps
+      </a>
+    </div>
+  ) : (
+    <p className="mt-3 text-sm leading-6 text-zinc-500">
+      Location not available
+    </p>
+  )}
+</div>
+</div>
                         {selectedUpload.predictionStatus === "completed" && selectedUpload.prediction ? (
                           <pre className="mt-3 max-h-72 overflow-auto rounded-xl bg-black/30 p-3 text-xs leading-6 text-zinc-300">
                             {JSON.stringify(selectedUpload.prediction, null, 2)}

@@ -28,6 +28,10 @@ async function getReportsController(req, res) {
     }
     const [reports, totalReports] = await Promise.all([
         report_1.default.find(filter)
+            .populate({
+            path: "uploadId",
+            select: "metadata",
+        })
             .sort({ generatedAt: -1 })
             .skip((page - 1) * limit)
             .limit(limit)
@@ -54,7 +58,12 @@ async function getReportByIdController(req, res) {
     if (!mongoose_1.default.Types.ObjectId.isValid(id)) {
         return res.status(404).json({ status: "error", message: "Report not found" });
     }
-    const report = await report_1.default.findById(id).lean();
+    const report = await report_1.default.findById(id)
+        .populate({
+        path: "uploadId",
+        select: "metadata",
+    })
+        .lean();
     if (!report) {
         return res.status(404).json({ status: "error", message: "Report not found" });
     }

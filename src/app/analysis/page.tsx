@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ChangeEvent, DragEvent, useEffect, useMemo, useRef, useState } from "react";
 import { AuthGuard } from "@/components/auth/AuthGuard";
@@ -8,7 +9,13 @@ import { SidebarLayout } from "@/components/layout/SidebarLayout";
 import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { apiRequest, downloadApiFile, notifyWorkflowUpdated, uploadApiFile } from "@/lib/api";
-
+import type { SelectedLocation } from "./locationpicker";
+const LocationPicker = dynamic(
+  () => import("./locationpicker"),
+  {
+    ssr: false,
+  }
+);
 interface UploadResponse {
   uploadId: string;
   originalFileName: string;
@@ -94,6 +101,8 @@ function getStatusBadge(phase: PredictionPhase) {
 
 export default function AnalysisPage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedLocation, setSelectedLocation] =
+  useState<SelectedLocation | null>(null);
   const [predictionPhase, setPredictionPhase] = useState<PredictionPhase>("idle");
   const [analysisStatus, setAnalysisStatus] = useState("Upload a mineral image to begin analysis.");
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -323,6 +332,18 @@ export default function AnalysisPage() {
     const formData = new FormData();
     formData.append("image", selectedFile);
 
+    if (selectedLocation) {
+  formData.append(
+    "latitude",
+    String(selectedLocation.lat)
+  );
+
+  formData.append(
+    "longitude",
+    String(selectedLocation.lng)
+  );
+}
+
     try {
       const uploadResponse = await uploadApiFile<UploadResponse>("/upload", formData, {
         onProgress: (progress) => {
@@ -511,6 +532,47 @@ export default function AnalysisPage() {
                     ) : null}
 
                     {error ? <p className="text-sm font-medium text-[color:var(--error)]">{error}</p> : null}
+
+                    <div className="mt-6">
+  <h3 className="mb-3 text-lg font-semibold text-white">
+    Analysis Location
+  </h3>
+
+  <div className="overflow-hidden rounded-2xl border border-white/10">
+    <LocationPicker
+      value={selectedLocation}
+      onChange={setSelectedLocation}
+    />
+  </div>
+
+  {selectedLocation && (
+  <div className="mt-4 rounded-2xl border border-white/10 bg-zinc-950/70 p-4">
+    <p className="text-sm font-semibold text-white">
+      Selected Coordinates
+    </p>
+
+    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      <div>
+        <p className="text-xs uppercase tracking-wide text-zinc-500">
+          Latitude
+        </p>
+        <p className="mt-1 font-semibold text-white">
+          {selectedLocation.lat.toFixed(6)}
+        </p>
+      </div>
+
+      <div>
+        <p className="text-xs uppercase tracking-wide text-zinc-500">
+          Longitude
+        </p>
+        <p className="mt-1 font-semibold text-white">
+          {selectedLocation.lng.toFixed(6)}
+        </p>
+      </div>
+    </div>
+  </div>
+)}
+</div>
 
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                       <Button type="button" onClick={() => void handleUpload()} disabled={isBusy || !selectedFile}>

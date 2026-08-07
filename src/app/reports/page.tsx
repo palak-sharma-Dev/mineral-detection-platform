@@ -7,11 +7,24 @@ import { SidebarLayout } from "@/components/layout/SidebarLayout";
 import { Container } from "@/components/ui/Container";
 import { apiRequest, downloadApiFile, WORKFLOW_UPDATED_EVENT } from "@/lib/api";
 
+interface ReportLocation {
+  latitude: number;
+  longitude: number;
+}
+
+interface ReportUpload {
+  _id: string;
+  metadata?: {
+    location?: ReportLocation;
+  };
+}
+
 interface ReportItem {
   _id: string;
   reportStatus: string;
   generatedAt: string;
   prediction?: unknown;
+  uploadId?: ReportUpload;
 }
 
 function titleCase(value: string) {
@@ -175,12 +188,51 @@ export default function ReportsPage() {
                 <div className="space-y-3">
                   <p className="text-[color:var(--foreground)]">{selectedReport._id}</p>
                   <p>Status: {titleCase(selectedReport.reportStatus)}</p>
-                  <p>Generated: {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(selectedReport.generatedAt))}</p>
-                  {selectedReport.prediction ? (
-                    <pre className="overflow-x-auto rounded-[0.5rem] border border-[color:var(--foreground-muted)]/12 bg-[color:var(--card)] px-4 py-4 text-xs text-[color:var(--foreground)]">
-                      {JSON.stringify(selectedReport.prediction, null, 2)}
-                    </pre>
-                  ) : null}
+
+<p>
+  Generated:{" "}
+  {new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(selectedReport.generatedAt))}
+</p>
+
+{selectedReport.uploadId?.metadata?.location ? (
+  <div className="rounded-[0.5rem] border border-[color:var(--foreground-muted)]/12 bg-[color:var(--card)] px-4 py-4">
+    <p className="font-semibold text-[color:var(--foreground)]">
+      Survey Location
+    </p>
+
+    <div className="mt-3 space-y-2">
+      <p>
+        Latitude:{" "}
+        {selectedReport.uploadId.metadata.location.latitude}
+      </p>
+
+      <p>
+        Longitude:{" "}
+        {selectedReport.uploadId.metadata.location.longitude}
+      </p>
+
+      <a
+        href={`https://www.google.com/maps?q=${selectedReport.uploadId.metadata.location.latitude},${selectedReport.uploadId.metadata.location.longitude}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-block font-semibold text-[color:var(--primary)] hover:underline"
+      >
+        View on Google Maps
+      </a>
+    </div>
+  </div>
+) : (
+  <p>Survey Location: Not available</p>
+)}
+
+{selectedReport.prediction ? (
+  <pre className="overflow-x-auto rounded-[0.5rem] border border-[color:var(--foreground-muted)]/12 bg-[color:var(--card)] px-4 py-4 text-xs text-[color:var(--foreground)]">
+    {JSON.stringify(selectedReport.prediction, null, 2)}
+  </pre>
+) : null}
                 </div>
               ) : isLoading ? (
                 "Loading report details."

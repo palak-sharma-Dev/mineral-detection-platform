@@ -26,10 +26,14 @@ export async function getReportsController(req: Request, res: Response) {
 
   const [reports, totalReports] = await Promise.all([
     Report.find(filter)
-      .sort({ generatedAt: -1 })
-      .skip((page - 1) * limit)
-      .limit(limit)
-      .lean<IReport[]>(),
+  .populate({
+    path: "uploadId",
+    select: "metadata",
+  })
+  .sort({ generatedAt: -1 })
+  .skip((page - 1) * limit)
+  .limit(limit)
+  .lean(),
     Report.countDocuments(filter),
   ]);
 
@@ -57,7 +61,12 @@ export async function getReportByIdController(req: Request, res: Response) {
     return res.status(404).json({ status: "error", message: "Report not found" });
   }
 
-  const report = await Report.findById(id).lean<IReport>();
+  const report = await Report.findById(id)
+  .populate({
+    path: "uploadId",
+    select: "metadata",
+  })
+  .lean<IReport>();
   if (!report) {
     return res.status(404).json({ status: "error", message: "Report not found" });
   }
