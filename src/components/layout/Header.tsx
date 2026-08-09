@@ -90,6 +90,12 @@ export function Header() {
         </nav>
 
         <div className="hidden items-center gap-3 md:flex">
+          <Link
+            href="/admin/login"
+            className="text-sm font-medium text-[color:var(--foreground-secondary)] hover:text-[color:var(--foreground)]"
+          >
+            Admin Portal
+          </Link>
           {isAuthenticated ? (
             <button
               type="button"
@@ -155,6 +161,12 @@ export function Header() {
               </Link>
             );
           })}
+          <Link
+            href="/admin/login"
+            className="rounded-[0.5rem] px-4 py-3 text-sm font-medium text-[color:var(--foreground-secondary)] hover:bg-white/[0.02] hover:text-[color:var(--foreground)]"
+          >
+            Admin Portal
+          </Link>
           {isAuthenticated ? (
             <button
               type="button"

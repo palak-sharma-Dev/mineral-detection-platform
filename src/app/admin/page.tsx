@@ -193,9 +193,15 @@ export default function AdminDashboardPage() {
 
             <div className="mx-auto mt-6 max-w-7xl">
               <section className="rounded-3xl border border-white/10 bg-[linear-gradient(135deg,rgba(124,140,255,0.16),rgba(255,255,255,0.045)_38%,rgba(56,215,191,0.08))] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.35)] sm:p-8">
-                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[color:var(--secondary)]">
-                  Enterprise Administration
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[color:var(--secondary)]">
+                    Enterprise Administration
+                  </p>
+                  <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
+                    <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                    Admin Active
+                  </div>
+                </div>
                 <h1 className="mt-4 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
                   Admin Dashboard
                 </h1>
