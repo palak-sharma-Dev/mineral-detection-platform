@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { AuthGuard } from "@/components/auth/AuthGuard";
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { SidebarLayout } from "@/components/layout/SidebarLayout";
 import { Container } from "@/components/ui/Container";
 import { apiRequest } from "@/lib/api";
-import LocationPreview from "./locationpreview";
+
+const LocationPreview = dynamic(() => import("./locationpreview"), { ssr: false });
 
 interface UploadHistoryItem {
   _id: string;
