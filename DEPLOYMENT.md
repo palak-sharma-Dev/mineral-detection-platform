@@ -73,7 +73,7 @@ npm run start
 
 ## Remaining dependencies and limitations
 
-- GitHub write authentication and the `main` branch still need to be established; the local workspace was not a Git checkout when inspected.
+- Netlify and Render still need authorization to the existing GitHub repository, and Netlify must use `main` as its production branch.
 - MongoDB Atlas and its production URI must be provisioned by you.
 - Render persistent disk requires a paid plan and is not shared across multiple service instances.
 - Mineral analysis remains unavailable until a real compatible AI service is configured. Expert-review APIs/role support are also absent; the UI reports this explicitly.
