@@ -11,9 +11,9 @@ The application is a Next.js frontend and a separate Express/TypeScript API. The
 
 Netlify documents zero-configuration support for Next.js App Router, SSR, route handlers, and image optimization. Do not enable static export or install/pin the legacy Next.js adapter. No `netlify.toml` is required. The root [.nvmrc](./.nvmrc) selects Node.js 22 for Netlify builds.
 
-The Render Blueprint is [render.yaml](./render.yaml). It uses the `starter` plan because persistent disks are not available on Render's free web-service plan. Verify current pricing before deploying.
+The Render Blueprint is [render.yaml](./render.yaml). It uses the documented paid `0.5c-512mb` plan because persistent disks are not available on Render's free web-service plan. Verify current pricing before deploying.
 
-The existing GitHub repository currently has `master` as its default branch and does not have a `main` branch. A `main` branch must be created/pushed before selecting it as Netlify's production branch. Preserve remote history; never force-push.
+The existing GitHub repository still has `master` as its default branch, but the deployment-ready `main` branch has been pushed without overwriting its history. Select `main` as the production branch in Netlify.
 
 ## Environment variables
 
@@ -63,9 +63,9 @@ npm run start
 
 ## Deployment steps
 
-1. Connect the existing `palak-sharma-Dev/mineral-detection-platform` repository to Netlify and Render. The repository currently has `master` and `agent-side-only-f496`, but no `main`; create/push `main` from the existing history and select it as Netlify's production branch.
+1. Connect the existing `palak-sharma-Dev/mineral-detection-platform` repository to Netlify and Render. Select the already-pushed `main` branch as Netlify's production branch.
 2. Create the MongoDB Atlas database/user and configure its network allowlist for Render. Keep the connection URI out of source control.
-3. In Render, deploy the root `render.yaml` Blueprint. Supply `MONGODB_URI`; set `CORS_ORIGIN` temporarily to an exact HTTPS origin until Netlify provides its URL. The Blueprint generates `JWT_SECRET` and attaches the persistent disk. Confirm uploads use `/var/data/uploads`.
+3. In Render, deploy the root `render.yaml` Blueprint. It tracks `main` and auto-deploys each commit. Supply `MONGODB_URI`; set `CORS_ORIGIN` temporarily to an exact HTTPS origin until Netlify provides its URL. The Blueprint generates `JWT_SECRET` and attaches the persistent disk. Confirm uploads use `/var/data/uploads`.
 4. In Netlify, import the same repository and set **Base directory** to the repository root, **Build command** to `npm run build`, and **Production branch** to `main`. Leave Next.js publish output to the framework adapter; do not use static export. Add `NEXT_PUBLIC_API_URL=https://<render-service>.onrender.com/api` to the Production environment. Netlify will install from the root `package-lock.json`; `.nvmrc` selects Node 22.
 5. After Netlify provides its `*.netlify.app` URL, set Render `CORS_ORIGIN` to that exact origin (and any custom-domain origin), then restart/redeploy the API.
 6. Keep Netlify continuous deployment enabled. Subsequent pushes to `main` will automatically build and publish the site without a laptop process.

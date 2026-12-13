@@ -2,7 +2,9 @@ services:
   - type: web
     name: garudai-mineral-detection-api
     runtime: node
-    plan: starter
+    plan: 0.5c-512mb
+    branch: main
+    autoDeployTrigger: commit
     rootDir: backend
     buildCommand: npm ci && npm run build
     startCommand: npm start

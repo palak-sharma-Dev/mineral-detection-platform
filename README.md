@@ -207,7 +207,7 @@ The repository is a collaborative project, so the overall feature list above des
 
 The frontend is configured for Netlify's automatically managed Next.js OpenNext adapter; use the repository root, build command `npm run build`, and Node.js 22 from `.nvmrc`. Set `NEXT_PUBLIC_API_URL` in Netlify. The separate Express backend is configured for Render through `render.yaml`, with MongoDB Atlas and a persistent upload disk. See [DEPLOYMENT.md](./DEPLOYMENT.md) for environment variables and setup steps.
 
-After connecting the existing GitHub repository and selecting `main` as Netlify's production branch, pushes to `main` trigger automatic builds and deploys. The repository currently has no `main` branch; preserve existing remote history when creating it.
+After connecting the existing GitHub repository and selecting `main` as Netlify's production branch, pushes to `main` trigger automatic frontend builds and deploys. The Render Blueprint also tracks `main` and auto-deploys commits to that branch.
 
 ## Repository
 
