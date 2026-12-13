@@ -1,5 +1,6 @@
 import { fetch, FormData } from "undici";
 import fs from "fs";
+import path from "path";
 import { config } from "../config";
 import Report from "../models/report";
 import Snapshot from "../models/snapshot";
@@ -17,21 +18,34 @@ interface AiResultResponse {
   error?: string;
 }
 
-const defaultHeaders = {
-  Authorization: `Bearer ${config.aiApiKey}`,
-};
+function getAiServiceConfig() {
+  if (!config.aiBaseUrl || !config.aiApiKey) {
+    throw new Error("Mineral analysis is currently unavailable because no AI service is configured.");
+  }
+
+  return {
+    baseUrl: config.aiBaseUrl.replace(/\/$/, ""),
+    headers: {
+      Authorization: `Bearer ${config.aiApiKey}`,
+    },
+  };
+}
 
 export async function submitPredictionJob(imagePath: string): Promise<string> {
-  const url = `${config.aiBaseUrl.replace(/\/$/, "")}/predict/image`;
+  const aiService = getAiServiceConfig();
+  const url = `${aiService.baseUrl}/predict/image`;
   const formData = new FormData();
-  formData.set("image", fs.createReadStream(imagePath) as unknown as Blob);
+  const imageBytes = await fs.promises.readFile(imagePath);
+  const contentType = path.extname(imagePath).toLowerCase() === ".png" ? "image/png" : "image/jpeg";
+  formData.set(
+    "image",
+    new Blob([new Uint8Array(imageBytes)], { type: contentType }),
+    path.basename(imagePath)
+  );
 
   const response = await fetch(url, {
     method: "POST",
-    headers: {
-      ...defaultHeaders,
-      "Content-Type": "multipart/form-data",
-    },
+    headers: aiService.headers,
     body: formData,
   });
 
@@ -49,10 +63,11 @@ export async function submitPredictionJob(imagePath: string): Promise<string> {
 }
 
 export async function getAiPredictionStatus(jobId: string): Promise<AiStatusResponse> {
-  const url = `${config.aiBaseUrl.replace(/\/$/, "")}/predict/status/${jobId}`;
+  const aiService = getAiServiceConfig();
+  const url = `${aiService.baseUrl}/predict/status/${jobId}`;
   const response = await fetch(url, {
     method: "GET",
-    headers: defaultHeaders,
+    headers: aiService.headers,
   });
 
   if (!response.ok) {
@@ -64,10 +79,11 @@ export async function getAiPredictionStatus(jobId: string): Promise<AiStatusResp
 }
 
 export async function getAiPredictionResult(jobId: string): Promise<AiResultResponse> {
-  const url = `${config.aiBaseUrl.replace(/\/$/, "")}/predict/result/${jobId}`;
+  const aiService = getAiServiceConfig();
+  const url = `${aiService.baseUrl}/predict/result/${jobId}`;
   const response = await fetch(url, {
     method: "GET",
-    headers: defaultHeaders,
+    headers: aiService.headers,
   });
 
   if (!response.ok) {

@@ -11,7 +11,7 @@ async function startServer() {
   try {
     await connectDatabase();
     app.listen(port, () => {
-      console.log(`Backend server running on http://localhost:${port}`);
+      console.log(`Backend server listening on port ${port}`);
     });
   } catch (error) {
     console.error("Failed to start backend server:", error);

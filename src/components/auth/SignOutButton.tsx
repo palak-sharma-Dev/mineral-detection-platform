@@ -9,7 +9,7 @@ export function SignOutButton({ className }: { className: string }) {
 
   const handleLogout = () => {
     logout();
-    router.replace("/login");
+    router.replace("/");
   };
 
   return (

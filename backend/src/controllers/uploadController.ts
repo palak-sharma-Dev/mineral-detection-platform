@@ -1,7 +1,6 @@
 import { Request, Response } from "express";
 import Upload from "../models/upload";
 import { submitPredictionJob, pollPredictionForUpload } from "../services/aiService";
-import { extractExifLocation } from "../services/exifService";
 
 export async function uploadImageController(req: Request, res: Response) {
   const user = req.user;
@@ -15,31 +14,24 @@ export async function uploadImageController(req: Request, res: Response) {
 
   const { latitude, longitude } = req.body;
 
-const exifLocation = extractExifLocation(req.file.path);
-
-const selectedLocation =
-  exifLocation ??
-  (latitude && longitude
-    ? {
-        latitude: Number(latitude),
-        longitude: Number(longitude),
-      }
-    : null);
-
-const upload = await Upload.create({
-  userId: user.id,
-  originalFileName: req.file.originalname,
-  storedFileName: req.file.filename,
-  fileType: req.file.mimetype,
-  fileSize: req.file.size,
-  uploadStatus: "uploaded",
-  predictionStatus: "pending",
-  metadata: selectedLocation
-  ? {
-      location: selectedLocation,
-    }
-  : {},
-});
+  const upload = await Upload.create({
+    userId: user.id,
+    originalFileName: req.file.originalname,
+    storedFileName: req.file.filename,
+    fileType: req.file.mimetype,
+    fileSize: req.file.size,
+    uploadStatus: "uploaded",
+    predictionStatus: "pending",
+    metadata:
+      latitude && longitude
+        ? {
+            location: {
+              latitude: Number(latitude),
+              longitude: Number(longitude),
+            },
+          }
+        : {},
+  });
 
   try {
     const jobId = await submitPredictionJob(req.file.path);
@@ -51,14 +43,14 @@ const upload = await Upload.create({
     void pollPredictionForUpload(upload._id.toString(), jobId);
   } catch (error) {
     const message = error instanceof Error ? error.message : "AI service request failed";
-    upload.uploadStatus = "processing";
+    upload.uploadStatus = "uploaded";
     upload.predictionStatus = "pending";
     upload.predictionError = message;
     await upload.save();
 
     return res.status(202).json({
       status: "ok",
-      message: "Waiting for AI processing",
+      message: "Image saved; mineral analysis is unavailable.",
       data: {
         uploadId: upload._id,
         originalFileName: upload.originalFileName,

@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
+import { useEffect, useMemo, useState } from "react";
 import { AuthGuard } from "@/components/auth/AuthGuard";
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { SidebarLayout } from "@/components/layout/SidebarLayout";
 import { Container } from "@/components/ui/Container";
 import { apiRequest } from "@/lib/api";
-
-const LocationPreview = dynamic(() => import("./locationpreview"), { ssr: false });
+const LocationPreview = dynamic(() => import("./locationpreview"), {
+  ssr: false,
+});
 
 interface UploadHistoryItem {
   _id: string;
@@ -60,6 +61,19 @@ function getAnalysisStatus(upload: UploadHistoryItem) {
   }
 
   return "Pending AI Analysis";
+}
+
+function getStatusBadgeClass(status?: string) {
+  switch (status) {
+    case "completed":
+      return "border-emerald-400/20 bg-emerald-400/10 text-emerald-200";
+    case "failed":
+      return "border-red-400/20 bg-red-500/10 text-red-200";
+    case "running":
+      return "border-sky-400/20 bg-sky-400/10 text-sky-200";
+    default:
+      return "border-amber-400/20 bg-amber-400/10 text-amber-200";
+  }
 }
 
 function LoadingBlock({ label }: { label: string }) {
@@ -212,14 +226,21 @@ export default function HistoryPage() {
                         {filteredHistory.map((upload) => (
                           <div
                             key={upload._id}
-                            className="grid grid-cols-1 gap-3 border-b border-white/5 px-4 py-4 last:border-b-0 md:grid-cols-[1.4fr_0.75fr_0.75fr_0.6fr] md:items-center"
+                            className="grid grid-cols-1 gap-3 border-b border-white/5 px-4 py-4 transition last:border-b-0 hover:bg-white/[0.025] md:grid-cols-[1.4fr_0.75fr_0.75fr_0.6fr] md:items-center"
                           >
                             <div>
                               <p className="break-words text-sm font-semibold text-white">{upload.originalFileName}</p>
-                              <p className="mt-1 text-xs text-zinc-500">{titleCase(upload.uploadStatus)}</p>
+                              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+                                <span>{titleCase(upload.uploadStatus)}</span>
+                                {upload.metadata?.location ? (
+                                  <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-zinc-400">
+                                    Location saved
+                                  </span>
+                                ) : null}
+                              </div>
                             </div>
                             <p className="text-sm text-zinc-400">{formatDate(upload.createdAt)}</p>
-                            <span className="w-fit rounded-full border border-amber-400/20 bg-amber-400/10 px-2.5 py-1 text-xs text-amber-200">
+                            <span className={`w-fit rounded-full border px-2.5 py-1 text-xs font-medium ${getStatusBadgeClass(upload.predictionStatus)}`}>
                               {getAnalysisStatus(upload)}
                             </span>
                             <button
@@ -251,21 +272,6 @@ export default function HistoryPage() {
                         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">File Name</p>
                         <p className="mt-2 break-words text-sm font-semibold text-white">{selectedUpload.originalFileName}</p>
                       </div>
-                      <div className="rounded-2xl border border-white/10 bg-zinc-950/70 p-4">
-  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">
-    Prediction Data
-  </p>
-
-  {selectedUpload.predictionStatus === "completed" && selectedUpload.prediction ? (
-    <pre className="mt-3 max-h-72 overflow-auto rounded-xl bg-black/30 p-3 text-xs leading-6 text-zinc-300">
-      {JSON.stringify(selectedUpload.prediction, null, 2)}
-    </pre>
-  ) : (
-    <p className="mt-3 text-sm leading-6 text-amber-100">
-      Pending AI Analysis
-    </p>
-  )}
-</div>
                       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
                         <div className="rounded-2xl border border-white/10 bg-zinc-950/70 p-4">
                           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">Uploaded</p>
@@ -277,50 +283,40 @@ export default function HistoryPage() {
                         </div>
                       </div>
                       <div className="rounded-2xl border border-white/10 bg-zinc-950/70 p-4">
+                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">Survey Location</p>
+                        {selectedUpload.metadata?.location ? (
+                          <div className="mt-3 space-y-3">
+                            <div className="grid gap-3 sm:grid-cols-2">
+                              <div className="rounded-xl border border-white/10 bg-white/[0.035] p-3">
+                                <p className="text-xs text-zinc-500">Latitude</p>
+                                <p className="mt-1 text-sm font-semibold text-zinc-100">{selectedUpload.metadata.location.latitude}</p>
+                              </div>
+                              <div className="rounded-xl border border-white/10 bg-white/[0.035] p-3">
+                                <p className="text-xs text-zinc-500">Longitude</p>
+                                <p className="mt-1 text-sm font-semibold text-zinc-100">{selectedUpload.metadata.location.longitude}</p>
+                              </div>
+                            </div>
+
+                            <LocationPreview
+                              latitude={selectedUpload.metadata.location.latitude}
+                              longitude={selectedUpload.metadata.location.longitude}
+                            />
+
+                            <a
+                              href={`https://www.google.com/maps?q=${selectedUpload.metadata.location.latitude},${selectedUpload.metadata.location.longitude}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex rounded-[0.5rem] border border-[color:var(--primary)]/30 bg-[color:var(--primary)]/10 px-3 py-2 text-sm font-semibold text-[color:var(--primary)] transition hover:bg-[color:var(--primary)]/15"
+                            >
+                              View on Google Maps
+                            </a>
+                          </div>
+                        ) : (
+                          <p className="mt-3 text-sm leading-6 text-zinc-500">Location not available</p>
+                        )}
+                      </div>
+                      <div className="rounded-2xl border border-white/10 bg-zinc-950/70 p-4">
                         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">Prediction Data</p>
-                        <div className="rounded-2xl border border-white/10 bg-zinc-950/70 p-4">
-  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">
-    Survey Location
-  </p>
-
-  <div className="rounded-2xl border border-white/10 bg-zinc-950/70 p-4">
-  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">
-    Survey Location
-  </p>
-
-  {selectedUpload.metadata?.location ? (
-    <div className="mt-3 space-y-2">
-      <p className="text-sm text-zinc-200">
-        <span className="font-medium text-zinc-400">Latitude:</span>{" "}
-        {selectedUpload.metadata.location.latitude}
-      </p>
-
-      <p className="text-sm text-zinc-200">
-        <span className="font-medium text-zinc-400">Longitude:</span>{" "}
-        {selectedUpload.metadata.location.longitude}
-      </p>
-
-      <LocationPreview
-        latitude={selectedUpload.metadata.location.latitude}
-        longitude={selectedUpload.metadata.location.longitude}
-      />
-
-      <a
-        href={`https://www.google.com/maps?q=${selectedUpload.metadata.location.latitude},${selectedUpload.metadata.location.longitude}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="mt-2 inline-block text-sm font-semibold text-[color:var(--primary)] transition hover:underline"
-      >
-        View on Google Maps
-      </a>
-    </div>
-  ) : (
-    <p className="mt-3 text-sm leading-6 text-zinc-500">
-      Location not available
-    </p>
-  )}
-</div>
-</div>
                         {selectedUpload.predictionStatus === "completed" && selectedUpload.prediction ? (
                           <pre className="mt-3 max-h-72 overflow-auto rounded-xl bg-black/30 p-3 text-xs leading-6 text-zinc-300">
                             {JSON.stringify(selectedUpload.prediction, null, 2)}

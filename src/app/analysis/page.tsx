@@ -41,7 +41,7 @@ interface PredictionResultData {
 
 interface ReportItem {
   _id: string;
-  uploadId: string;
+  uploadId?: string | { _id: string };
   reportStatus: string;
 }
 
@@ -177,7 +177,10 @@ export default function AnalysisPage() {
     for (let attempt = 0; attempt < REPORT_LOOKUP_ATTEMPTS; attempt += 1) {
       try {
         const response = await apiRequest<ReportItem[]>("/reports?limit=10");
-        const report = (response.data ?? []).find((item) => String(item.uploadId) === String(uploadId));
+        const report = (response.data ?? []).find((item) => {
+          const linkedUploadId = typeof item.uploadId === "string" ? item.uploadId : item.uploadId?._id;
+          return String(linkedUploadId) === String(uploadId);
+        });
         if (report) {
           setReportId(report._id);
           return;
@@ -362,9 +365,9 @@ export default function AnalysisPage() {
       if (upload.aiUnavailable || !upload.jobId) {
         setPredictionPhase("unavailable");
         setError(
-          "Your image was uploaded, but the AI service is temporarily unavailable. Try again later or check History for status updates."
+          "Your image was saved, but mineral analysis is currently unavailable. No prediction was generated."
         );
-        setAnalysisStatus("Upload saved. AI analysis unavailable.");
+        setAnalysisStatus("Image saved. Mineral analysis is currently unavailable.");
         notifyWorkflowUpdated();
         return;
       }
@@ -477,19 +480,24 @@ export default function AnalysisPage() {
                       onDrop={handleDrop}
                       onDragOver={handleDragOver}
                       onDragLeave={handleDragLeave}
-                      className={`flex min-h-[18rem] flex-col items-center justify-center rounded-3xl border border-dashed p-6 text-center transition ${
+                      className={`group relative flex min-h-[18rem] flex-col items-center justify-center overflow-hidden rounded-3xl border border-dashed p-6 text-center transition ${
                         isBusy
                           ? "cursor-not-allowed border-white/10 bg-zinc-950/50 opacity-60"
-                          : isDragging
-                            ? "cursor-pointer border-[color:var(--primary)] bg-[color:var(--primary)]/10"
-                            : "cursor-pointer border-white/15 bg-zinc-950/70 hover:border-[color:var(--primary)]/50 hover:bg-white/[0.035]"
+                        : isDragging
+                            ? "cursor-pointer border-[color:var(--primary)] bg-[color:var(--primary)]/12 shadow-[0_0_34px_rgba(124,140,255,0.14)]"
+                            : "cursor-pointer border-white/15 bg-zinc-950/70 hover:border-[color:var(--primary)]/50 hover:bg-white/[0.04]"
                       }`}
                     >
-                      <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-lg font-semibold text-[color:var(--primary)]">
-                        UP
+                      <span className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+                      <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-[color:var(--primary)] shadow-[0_18px_45px_rgba(0,0,0,0.22)] transition group-hover:border-[color:var(--primary)]/35 group-hover:bg-[color:var(--primary)]/10">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M12 16V4" />
+                          <path d="m7 9 5-5 5 5" />
+                          <path d="M20 16.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-2.5" />
+                        </svg>
                       </span>
-                      <span className="mt-5 text-base font-semibold text-white">Drop image here</span>
-                      <span className="mt-2 text-sm text-zinc-500">JPG and PNG supported</span>
+                      <span className="mt-5 text-base font-semibold text-white">{selectedFile ? "Replace selected image" : "Drop image here"}</span>
+                      <span className="mt-2 text-sm text-zinc-500">Browse or drag a JPG/PNG mineral image</span>
                       <input
                         id="mineral-image"
                         type="file"
@@ -501,8 +509,12 @@ export default function AnalysisPage() {
                     </label>
 
                     {selectedFileMeta ? (
-                      <div className="rounded-2xl border border-white/10 bg-zinc-950/70 p-4 text-sm text-zinc-300">
-                        Selected: <span className="font-semibold text-white">{selectedFileMeta}</span>
+                      <div className="flex flex-col gap-3 rounded-2xl border border-[color:var(--primary)]/20 bg-[color:var(--primary)]/10 p-4 text-sm text-zinc-300 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500">Selected Image</p>
+                          <p className="mt-1 truncate font-semibold text-white">{selectedFileMeta}</p>
+                        </div>
+                        <span className="w-fit rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-xs text-zinc-300">Ready</span>
                       </div>
                     ) : null}
 
@@ -534,45 +546,55 @@ export default function AnalysisPage() {
                     {error ? <p className="text-sm font-medium text-[color:var(--error)]">{error}</p> : null}
 
                     <div className="mt-6">
-  <h3 className="mb-3 text-lg font-semibold text-white">
-    Analysis Location
-  </h3>
+                      <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                        <div>
+                          <h3 className="text-lg font-semibold text-white">Analysis Location</h3>
+                          <p className="mt-1 text-sm text-zinc-500">Choose the survey point for this upload.</p>
+                        </div>
+                        {selectedLocation ? (
+                          <span className="w-fit rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-xs font-semibold text-emerald-200">
+                            Location Set
+                          </span>
+                        ) : (
+                          <span className="w-fit rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-xs font-semibold text-zinc-400">
+                            Optional
+                          </span>
+                        )}
+                      </div>
 
-  <div className="overflow-hidden rounded-2xl border border-white/10">
-    <LocationPicker
-      value={selectedLocation}
-      onChange={setSelectedLocation}
-    />
-  </div>
+                      <LocationPicker
+                        value={selectedLocation}
+                        onChange={setSelectedLocation}
+                      />
 
-  {selectedLocation && (
-  <div className="mt-4 rounded-2xl border border-white/10 bg-zinc-950/70 p-4">
-    <p className="text-sm font-semibold text-white">
-      Selected Coordinates
-    </p>
+                      {selectedLocation && (
+                        <div className="mt-4 rounded-2xl border border-emerald-400/20 bg-emerald-400/10 p-4">
+                          <p className="text-sm font-semibold text-emerald-50">
+                            Selected Coordinates
+                          </p>
 
-    <div className="mt-3 grid gap-3 sm:grid-cols-2">
-      <div>
-        <p className="text-xs uppercase tracking-wide text-zinc-500">
-          Latitude
-        </p>
-        <p className="mt-1 font-semibold text-white">
-          {selectedLocation.lat.toFixed(6)}
-        </p>
-      </div>
+                          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                            <div>
+                              <p className="text-xs uppercase tracking-wide text-emerald-200/70">
+                                Latitude
+                              </p>
+                              <p className="mt-1 font-semibold text-white">
+                                {selectedLocation.lat.toFixed(6)}
+                              </p>
+                            </div>
 
-      <div>
-        <p className="text-xs uppercase tracking-wide text-zinc-500">
-          Longitude
-        </p>
-        <p className="mt-1 font-semibold text-white">
-          {selectedLocation.lng.toFixed(6)}
-        </p>
-      </div>
-    </div>
-  </div>
-)}
-</div>
+                            <div>
+                              <p className="text-xs uppercase tracking-wide text-emerald-200/70">
+                                Longitude
+                              </p>
+                              <p className="mt-1 font-semibold text-white">
+                                {selectedLocation.lng.toFixed(6)}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
 
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                       <Button type="button" onClick={() => void handleUpload()} disabled={isBusy || !selectedFile}>
@@ -645,7 +667,7 @@ export default function AnalysisPage() {
 
               <section className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                 {resultCards.map((card) => (
-                  <div key={card.title} className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
+                  <div key={card.title} className="rounded-2xl border border-white/10 bg-white/[0.04] p-5 shadow-[0_14px_40px_rgba(0,0,0,0.18)] transition hover:border-white/18 hover:bg-white/[0.055]">
                     <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">{card.title}</p>
                     <p className="mt-4 text-lg font-semibold text-white">{card.value}</p>
                     <p className="mt-3 text-sm leading-6 text-zinc-500">{card.description}</p>

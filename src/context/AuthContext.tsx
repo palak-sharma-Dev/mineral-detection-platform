@@ -11,7 +11,7 @@ import {
 } from "react";
 import { apiRequest, getAuthToken, setAuthToken } from "@/lib/api";
 
-export type UserRole = "customer" | "admin";
+export type UserRole = "customer" | "admin" | "expert";
 export type UserStatus = "active" | "inactive";
 
 export interface AuthUser {
@@ -40,6 +40,14 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function getDefaultAuthenticatedPath(role: UserRole) {
+  if (role === "expert") {
+    return "/expert";
+  }
+
+  if (role === "admin") {
+    return "/admin";
+  }
+
   return "/dashboard";
 }
 
@@ -50,6 +58,10 @@ export function getSafeRedirectPath(path: string | null, role: UserRole) {
 
   if (path.startsWith("/admin")) {
     return role === "admin" ? path : "/dashboard";
+  }
+
+  if (path.startsWith("/expert")) {
+    return role === "expert" ? path : getDefaultAuthenticatedPath(role);
   }
 
   return path;

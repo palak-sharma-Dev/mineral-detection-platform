@@ -93,7 +93,7 @@ mineral-detection-platform/
 
 - Node.js and npm
 - A MongoDB instance (local or hosted)
-- Access to the AI prediction service used by the backend
+- An AI prediction service only if mineral analysis is to be enabled
 - Razorpay credentials only if you want to enable payment processing
 
 ### 1. Clone the repository
@@ -123,15 +123,12 @@ NODE_ENV=development
 MONGODB_URI=mongodb://127.0.0.1:27017/garudai
 JWT_SECRET=replace_with_a_long_random_secret
 
-AI_BASE_URL=https://your-ai-service-base-url
-AI_API_KEY=your_ai_service_api_key
-
 # Optional: required only for Razorpay payment processing
 RAZORPAY_KEY_ID=your_razorpay_key_id
 RAZORPAY_KEY_SECRET=your_razorpay_key_secret
 ```
 
-Replace the example values with your own valid configuration. The backend requires `MONGODB_URI`, `JWT_SECRET`, `AI_BASE_URL`, and `AI_API_KEY`. Keep environment files and private credentials out of version control.
+Replace the example values with your own valid configuration. The backend requires `MONGODB_URI` and `JWT_SECRET`; AI service credentials are not required for startup. Without a configured model service, uploads are saved and the UI reports that analysis is unavailable. Keep environment files and private credentials out of version control.
 
 ### 4. Install dependencies
 
@@ -201,10 +198,16 @@ The repository is a collaborative project, so the overall feature list above des
 
 ## Important Configuration Notes
 
-- Mineral prediction depends on a reachable AI service and valid `AI_BASE_URL` / `AI_API_KEY` values.
+- Mineral analysis is optional. No model is included; without a real compatible AI service, the app does not return predictions.
 - Razorpay payment flows remain unavailable until valid Razorpay credentials are configured.
 - Do not commit `.env`, `.env.local`, database credentials, JWT secrets, or private API keys.
 - Prediction outputs depend on the connected model/service and should be independently validated before being used for operational or geological decisions.
+
+## Deployment
+
+The frontend is configured for Netlify's automatically managed Next.js OpenNext adapter; use the repository root, build command `npm run build`, and Node.js 22 from `.nvmrc`. Set `NEXT_PUBLIC_API_URL` in Netlify. The separate Express backend is configured for Render through `render.yaml`, with MongoDB Atlas and a persistent upload disk. See [DEPLOYMENT.md](./DEPLOYMENT.md) for environment variables and setup steps.
+
+After connecting the existing GitHub repository and selecting `main` as Netlify's production branch, pushes to `main` trigger automatic builds and deploys. The repository currently has no `main` branch; preserve existing remote history when creating it.
 
 ## Repository
 

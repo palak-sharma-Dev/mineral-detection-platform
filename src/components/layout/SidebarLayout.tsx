@@ -13,6 +13,26 @@ interface SidebarLayoutProps {
   children: ReactNode;
 }
 
+function AdminStatusPill({ collapsed = false }: { collapsed?: boolean }) {
+  if (collapsed) {
+    return (
+      <div
+        title="Admin Workspace"
+        className="mx-auto flex h-7 w-7 items-center justify-center rounded-full border border-emerald-400/25 bg-emerald-400/10 text-emerald-300 shadow-[0_0_24px_rgba(52,211,153,0.12)] transition hover:border-emerald-300/45 hover:bg-emerald-400/15"
+      >
+        <span className="h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_12px_rgba(110,231,183,0.8)]" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="inline-flex w-fit items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 shadow-[0_0_26px_rgba(52,211,153,0.1)] transition hover:border-emerald-300/40 hover:bg-emerald-400/15">
+      <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 shadow-[0_0_10px_rgba(110,231,183,0.85)]" />
+      Admin Workspace
+    </div>
+  );
+}
+
 export function SidebarLayout({ children }: SidebarLayoutProps) {
   const { user, logout } = useAuth();
   const pathname = usePathname();
@@ -49,10 +69,14 @@ export function SidebarLayout({ children }: SidebarLayoutProps) {
 
   const handleLogout = () => {
     logout();
-    router.replace("/login");
+    router.replace("/");
   };
 
-  const navItems = [
+  const isAdmin = user?.role === "admin";
+  const isExpert = user?.role === "expert";
+  const homeHref = isAdmin ? "/admin" : isExpert ? "/expert" : "/dashboard";
+
+  const customerNavItems = [
     {
       href: "/dashboard",
       label: "Dashboard",
@@ -118,11 +142,20 @@ export function SidebarLayout({ children }: SidebarLayoutProps) {
         </svg>
       ),
     },
+    {
+      href: "/profile",
+      label: "Profile",
+      icon: (
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M20 21a8 8 0 0 0-16 0" />
+          <circle cx="12" cy="7" r="4" />
+        </svg>
+      ),
+    },
   ];
 
-  // If Admin role is detected, show Admin navigation links
-  if (user?.role === "admin") {
-    navItems.push({
+  const adminNavItems = [
+    {
       href: "/admin",
       label: "Admin Dashboard",
       icon: (
@@ -130,8 +163,23 @@ export function SidebarLayout({ children }: SidebarLayoutProps) {
           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
         </svg>
       ),
-    });
-  }
+    },
+  ];
+
+  const expertNavItems = [
+    {
+      href: "/expert",
+      label: "Expert Review",
+      icon: (
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M9 11l3 3L22 4" />
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+        </svg>
+      ),
+    },
+  ];
+
+  const navItems = isAdmin ? adminNavItems : isExpert ? expertNavItems : customerNavItems;
 
   // Generate short initial placeholder for user profile avatar (e.g. "PS" for Palak Sharma)
   const userInitials = user?.name
@@ -158,7 +206,7 @@ export function SidebarLayout({ children }: SidebarLayoutProps) {
   const renderNavLinks = (forMobile = false) => {
     const isCollapsed = collapsed && !forMobile;
     return (
-      <nav className="flex-1 px-2 py-4 space-y-0.5" aria-label="Primary navigation">
+      <nav className="flex-1 px-2 py-4 space-y-0.5" aria-label={isAdmin ? "Admin navigation" : isExpert ? "Expert navigation" : "Primary navigation"}>
         {navItems.map((item) => {
           const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
           return (
@@ -207,7 +255,7 @@ export function SidebarLayout({ children }: SidebarLayoutProps) {
         {/* Brand header */}
         <div className="relative flex h-16 flex-shrink-0 items-center border-b border-zinc-900/60 px-3">
           <Link
-            href="/dashboard"
+            href={homeHref}
             className={cn(
               "flex items-center gap-3 min-w-0 flex-1 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--primary)]",
               collapsed ? "justify-center" : ""
@@ -256,6 +304,12 @@ export function SidebarLayout({ children }: SidebarLayoutProps) {
           </button>
         </div>
 
+        {isAdmin ? (
+          <div className={cn("px-3", collapsed ? "py-2" : "pb-2")}>
+            <AdminStatusPill collapsed={collapsed} />
+          </div>
+        ) : null}
+
         {/* Sidebar Nav Links */}
         {renderNavLinks(false)}
 
@@ -303,18 +357,21 @@ export function SidebarLayout({ children }: SidebarLayoutProps) {
       <div className="app-main-content flex-1 flex flex-col min-w-0">
         {/* Mobile Shell Header */}
         <header className="sticky top-0 z-30 flex h-16 flex-shrink-0 items-center justify-between border-b border-zinc-900/60 bg-zinc-950/80 backdrop-blur-md px-4 md:hidden">
-          <Link href="/dashboard" className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--primary)] rounded-md">
-            <div className="relative h-8 w-8 rounded-lg overflow-hidden bg-white shadow-sm">
-              <Image
-                src="/garud-icon-32.png"
-                alt="GARUD AI"
-                fill
-                sizes="32px"
-                className="object-contain p-0.5"
-              />
-            </div>
-            <span className="text-xs font-bold uppercase tracking-[0.22em] text-white">GARUD AI</span>
-          </Link>
+          <div className="flex min-w-0 items-center gap-3">
+            <Link href={homeHref} className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--primary)] rounded-md">
+              <div className="relative h-8 w-8 rounded-lg overflow-hidden bg-white shadow-sm">
+                <Image
+                  src="/garud-icon-32.png"
+                  alt="GARUD AI"
+                  fill
+                  sizes="32px"
+                  className="object-contain p-0.5"
+                />
+              </div>
+              <span className="text-xs font-bold uppercase tracking-[0.22em] text-white">GARUD AI</span>
+            </Link>
+            {isAdmin ? <AdminStatusPill collapsed /> : null}
+          </div>
           <button
             type="button"
             aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}

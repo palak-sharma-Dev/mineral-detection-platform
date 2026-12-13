@@ -19,8 +19,7 @@ export function AuthGuard({ children, allowedRoles }: AuthGuardProps) {
     }
 
     if (!isAuthenticated) {
-      const nextPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-      router.replace(`/login?next=${encodeURIComponent(nextPath)}`);
+      router.replace("/");
       return;
     }
 

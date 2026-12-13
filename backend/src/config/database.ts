@@ -9,6 +9,7 @@ export async function connectDatabase() {
     console.log("Connected to MongoDB");
   } catch (error) {
     console.error("MongoDB connection failed:", error);
+    throw error;
   }
 
   mongoose.connection.on("error", (error) => {

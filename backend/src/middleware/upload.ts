@@ -1,9 +1,9 @@
 import multer, { FileFilterCallback } from "multer";
 import { Request } from "express";
-import path from "path";
 import fs from "fs";
+import { config } from "../config";
 
-const uploadDirectory = path.resolve(__dirname, "..", "uploads");
+const uploadDirectory = config.uploadsDirectory;
 if (!fs.existsSync(uploadDirectory)) {
   fs.mkdirSync(uploadDirectory, { recursive: true });
 }
@@ -18,28 +18,9 @@ const storage = multer.diskStorage({
   },
 });
 
-const fileFilter = (_req: Request, file: Express.Multer.File, cb: FileFilterCallback) => {
-  const allowedMimeTypes = [
-    "image/jpeg",
-    "image/jpg",
-    "image/png",
-    "image/tiff",
-  ];
-
-  const allowedExtensions = [
-    ".jpg",
-    ".jpeg",
-    ".png",
-    ".tif",
-    ".tiff",
-  ];
-
-  const extension = path.extname(file.originalname).toLowerCase();
-
-  if (
-    allowedMimeTypes.includes(file.mimetype) ||
-    allowedExtensions.includes(extension)
-  ) {
+const fileFilter = (req: Request, file: Express.Multer.File, cb: FileFilterCallback) => {
+  const allowedMimeTypes = ["image/jpeg", "image/jpg", "image/png"];
+  if (allowedMimeTypes.includes(file.mimetype)) {
     cb(null, true);
   } else {
     cb(new Error("Invalid file type"));

@@ -26,6 +26,49 @@ export function getMeController(req: Request, res: Response) {
   });
 }
 
+export async function updateMeController(req: Request, res: Response) {
+  const currentUser = req.user;
+  if (!currentUser) {
+    return res.status(401).json({ status: "error", message: "Unauthorized" });
+  }
+
+  const name = req.body.name.trim();
+  const email = req.body.email.trim().toLowerCase();
+  const existingUser = await User.findOne({
+    email,
+    _id: { $ne: currentUser.id },
+  })
+    .select("_id")
+    .lean();
+
+  if (existingUser) {
+    return res.status(409).json({ status: "error", message: "Email address is already in use" });
+  }
+
+  const user = await User.findByIdAndUpdate(
+    currentUser.id,
+    { $set: { name, email } },
+    { new: true, runValidators: true }
+  )
+    .select("name email role status")
+    .lean();
+
+  if (!user) {
+    return res.status(404).json({ status: "error", message: "User not found" });
+  }
+
+  return res.status(200).json({
+    status: "ok",
+    data: {
+      id: user._id.toString(),
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      status: user.status,
+    },
+  });
+}
+
 interface SubscriptionMetaUser {
   status: string;
   createdAt: Date;

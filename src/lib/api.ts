@@ -1,7 +1,30 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api";
 const AUTH_TOKEN_KEY = "garud_auth_token";
 const LEGACY_AUTH_TOKEN_KEY = "garud_token";
 export const WORKFLOW_UPDATED_EVENT = "garud-workflow-updated";
+
+function getApiBaseUrl() {
+  const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/+$/, "");
+
+  if (!apiBaseUrl) {
+    throw new Error("API is not configured. Set NEXT_PUBLIC_API_URL to the backend API URL.");
+  }
+
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(apiBaseUrl);
+  } catch {
+    throw new Error("NEXT_PUBLIC_API_URL must be an absolute HTTP or HTTPS URL.");
+  }
+
+  if (
+    !["http:", "https:"].includes(parsedUrl.protocol) ||
+    (process.env.NODE_ENV === "production" && parsedUrl.protocol !== "https:")
+  ) {
+    throw new Error("NEXT_PUBLIC_API_URL must use HTTPS in production and HTTP or HTTPS in development.");
+  }
+
+  return apiBaseUrl;
+}
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -113,10 +136,11 @@ function buildBody(body: RequestOptions["body"]) {
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<ApiResponse<T>> {
+  const apiBaseUrl = getApiBaseUrl();
   const headers = buildHeaders(options);
   const body = buildBody(options.body);
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await fetch(`${apiBaseUrl}${path}`, {
     ...options,
     method: options.method ?? "GET",
     headers,
@@ -140,8 +164,16 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
 export function uploadApiFile<T>(path: string, formData: FormData, options: UploadOptions = {}) {
   return new Promise<ApiResponse<T>>((resolve, reject) => {
+    let apiBaseUrl: string;
+    try {
+      apiBaseUrl = getApiBaseUrl();
+    } catch (error) {
+      reject(error);
+      return;
+    }
+
     const request = new XMLHttpRequest();
-    request.open("POST", `${API_BASE_URL}${path}`);
+    request.open("POST", `${apiBaseUrl}${path}`);
 
     const token = getStoredToken();
     if (token) {
@@ -194,7 +226,7 @@ function getFilenameFromDisposition(disposition: string | null, fallbackFilename
 }
 
 export async function downloadApiFile(path: string, fallbackFilename: string) {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await fetch(`${getApiBaseUrl()}${path}`, {
     method: "GET",
     headers: buildHeaders({}),
   });

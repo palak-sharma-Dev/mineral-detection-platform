@@ -17,15 +17,21 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
 
   const token = authHeader.split(" ")[1];
 
+  let decoded: TokenPayload;
   try {
-    const decoded = jwt.verify(token, config.jwtSecret) as TokenPayload;
-    if (!decoded.userId) {
-      return res.status(401).json({ status: "error", message: "Invalid token" });
-    }
+    decoded = jwt.verify(token, config.jwtSecret) as TokenPayload;
+  } catch (error) {
+    return res.status(401).json({ status: "error", message: "Invalid or expired token" });
+  }
 
+  if (!decoded.userId) {
+    return res.status(401).json({ status: "error", message: "Invalid token" });
+  }
+
+  try {
     const user = await User.findById(decoded.userId).select("name email role status");
-    if (!user) {
-      return res.status(401).json({ status: "error", message: "Invalid token" });
+    if (!user || user.status !== "active") {
+      return res.status(401).json({ status: "error", message: "Invalid or inactive account" });
     }
 
     req.user = {
@@ -36,8 +42,8 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
       status: user.status,
     };
 
-    next();
+    return next();
   } catch (error) {
-    return res.status(401).json({ status: "error", message: "Invalid or expired token" });
+    return next(error);
   }
 }

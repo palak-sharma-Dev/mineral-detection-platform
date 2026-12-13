@@ -206,22 +206,27 @@ export default function DashboardPage() {
 
             <section className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
               {[
-                ["Total Analyses", isLoading ? "..." : String(totalAnalyses), "Generated report records"],
+                ["Total Analyses", isLoading ? "..." : String(totalAnalyses), "Generated report records", "from-indigo-400/70"],
                 [
                   "Subscription Status",
                   isSubscriptionLoading ? "..." : subscription ? titleCase(subscription.status) : "Unavailable",
                   subscriptionError ?? (subscription ? `${titleCase(subscription.plan)} plan` : "No status available"),
+                  "from-emerald-400/70",
                 ],
-                ["Recent Activity", isLoading ? "..." : String(recentActivity.length), "Latest platform events"],
-                ["Last Upload Time", isLoading ? "..." : formatDate(lastUpload?.createdAt), lastUpload?.originalFileName ?? "Awaiting first upload"],
-              ].map(([label, value, helper]) => (
+                ["Recent Activity", isLoading ? "..." : String(recentActivity.length), "Latest platform events", "from-cyan-300/70"],
+                ["Last Upload Time", isLoading ? "..." : formatDate(lastUpload?.createdAt), lastUpload?.originalFileName ?? "Awaiting first upload", "from-amber-300/70"],
+              ].map(([label, value, helper, accent]) => (
                 <div
                   key={label}
-                  className="rounded-2xl border border-white/10 bg-white/[0.045] p-5 shadow-[0_18px_50px_rgba(0,0,0,0.22)] transition hover:-translate-y-0.5 hover:border-white/18 hover:bg-white/[0.06]"
+                  className="relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.045] p-5 shadow-[0_18px_50px_rgba(0,0,0,0.22)] transition hover:-translate-y-0.5 hover:border-white/18 hover:bg-white/[0.06]"
                 >
-                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">{label}</p>
-                  <p className="mt-4 text-2xl font-semibold text-white">{value}</p>
-                  <p className="mt-2 text-sm leading-6 text-zinc-500">{helper}</p>
+                  <div className={`absolute inset-x-0 top-0 h-px bg-gradient-to-r ${accent} via-white/20 to-transparent`} />
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">{label}</p>
+                    <span className="mt-1 h-1.5 w-1.5 rounded-full bg-white/25" />
+                  </div>
+                  <p className="mt-4 text-2xl font-semibold tracking-tight text-white">{value}</p>
+                  <p className="mt-2 line-clamp-2 text-sm leading-6 text-zinc-500">{helper}</p>
                 </div>
               ))}
             </section>
@@ -264,10 +269,13 @@ export default function DashboardPage() {
                     <EmptyBlock title="No activity yet" description="Your recent uploads and reports will appear here." />
                   ) : (
                     recentActivity.map((activity) => (
-                      <div key={activity.id} className="rounded-2xl border border-white/10 bg-zinc-950/70 p-4">
-                        <p className="truncate text-sm font-semibold text-white">{activity.title}</p>
-                        <p className="mt-1 text-xs text-zinc-500">{activity.meta}</p>
-                        <p className="mt-3 text-xs text-zinc-600">{formatDate(activity.date)}</p>
+                      <div key={activity.id} className="group flex gap-3 rounded-2xl border border-white/10 bg-zinc-950/70 p-4 transition hover:border-[color:var(--primary)]/25 hover:bg-zinc-900/70">
+                        <span className="mt-1.5 h-2 w-2 flex-shrink-0 rounded-full bg-[color:var(--secondary)] shadow-[0_0_14px_rgba(56,215,191,0.45)]" />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-white">{activity.title}</p>
+                          <p className="mt-1 text-xs text-zinc-500">{activity.meta}</p>
+                          <p className="mt-3 text-xs text-zinc-600">{formatDate(activity.date)}</p>
+                        </div>
                       </div>
                     ))
                   )}
