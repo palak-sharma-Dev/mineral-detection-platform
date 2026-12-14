@@ -140,12 +140,17 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   const headers = buildHeaders(options);
   const body = buildBody(options.body);
 
-  const response = await fetch(`${apiBaseUrl}${path}`, {
-    ...options,
-    method: options.method ?? "GET",
-    headers,
-    body,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${apiBaseUrl}${path}`, {
+      ...options,
+      method: options.method ?? "GET",
+      headers,
+      body,
+    });
+  } catch {
+    throw new ApiError("Unable to reach the API. Please try again later.", 0);
+  }
 
   const contentType = response.headers.get("content-type") ?? "";
   const isJson = contentType.includes("application/json");
@@ -205,7 +210,7 @@ export function uploadApiFile<T>(path: string, formData: FormData, options: Uplo
     };
 
     request.onerror = () => {
-      reject(new ApiError("Upload failed", request.status || 0));
+      reject(new ApiError("Unable to reach the API. Please try again later.", request.status || 0));
     };
 
     request.send(formData);
@@ -226,10 +231,15 @@ function getFilenameFromDisposition(disposition: string | null, fallbackFilename
 }
 
 export async function downloadApiFile(path: string, fallbackFilename: string) {
-  const response = await fetch(`${getApiBaseUrl()}${path}`, {
-    method: "GET",
-    headers: buildHeaders({}),
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${getApiBaseUrl()}${path}`, {
+      method: "GET",
+      headers: buildHeaders({}),
+    });
+  } catch {
+    throw new ApiError("Unable to reach the API. Please try again later.", 0);
+  }
 
   if (!response.ok) {
     const contentType = response.headers.get("content-type") ?? "";

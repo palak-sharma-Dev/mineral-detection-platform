@@ -38,14 +38,14 @@ The existing multipart client was corrected to send image bytes and let Undici g
 
 ## Production configuration and remaining limits
 
-- **MongoDB:** `MONGODB_URI` is required. Startup connection errors are rethrown, so the API exits rather than serving without MongoDB. `/health` returns 503 while the database is disconnected.
+- **MongoDB:** `MONGODB_URI` is optional for startup. With no URI, the API still serves `/health` with HTTP 200 and reports `"database":"disconnected"`; database-backed `/api` requests receive HTTP 503. Configure `MONGODB_URI` later to enable those routes. Failed initial connections are logged, and the process continues running.
 - **Image storage:** Multer uses disk storage under `UPLOADS_DIR`. The Render Blueprint mounts persistent storage at `/var/data` and sets `/var/data/uploads`. Render persistent disks require a paid service plan and are not shared across multiple service instances.
 - **Authentication:** passwords are bcrypt-hashed; JWTs use `JWT_SECRET` and expire after seven days. The browser stores bearer tokens in `localStorage`. Deactivated accounts are now rejected by authentication middleware.
 - **CORS:** production requires explicit comma-separated HTTPS origins in `CORS_ORIGIN`; wildcards and paths are rejected. Development defaults to `http://localhost:3000`.
 - **Payments:** `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` are only needed if payment features are enabled. Keep them private and configure them only on the backend host.
 - **Environment examples:** root `.env.example` contains only `NEXT_PUBLIC_API_URL`; `backend/.env.example` has local backend values and no AI credentials. Actual `.env` files remain excluded.
 - **Dependencies:** `npm audit fix` was used without `--force`. Mongoose was upgraded to v9 to address the critical MongoDB driver advisory; backend now requires Node.js `>=20.19.0`. Frontend and backend production dependency audits report zero vulnerabilities. The full backend audit still reports three moderate advisories in dev-only `ts-node-dev`/`glob` dependencies; no compatible fix is currently available.
-- **Deployment:** [render.yaml](./render.yaml) configures the Express service on `main` with automatic deployment and a persistent disk. Netlify should use the repository root with its automatic OpenNext adapter and set `NEXT_PUBLIC_API_URL` for production builds. The `main` branch is now pushed; Atlas provisioning and Netlify/Render dashboard configuration remain.
+- **Deployment:** [render.yaml](./render.yaml) configures the Express service on `main` with automatic deployment and a persistent disk. Netlify should use the repository root with its automatic OpenNext adapter and set `NEXT_PUBLIC_API_URL` before production builds. The `main` branch is pushed; Netlify/Render dashboard configuration remains. MongoDB setup is postponed and is not required for backend health or frontend rendering.
 
 ## Verification performed
 

@@ -7,16 +7,15 @@ dotenv.config();
 
 const port = config.port;
 
-async function startServer() {
-  try {
-    await connectDatabase();
-    app.listen(port, () => {
-      console.log(`Backend server listening on port ${port}`);
-    });
-  } catch (error) {
-    console.error("Failed to start backend server:", error);
-    process.exit(1);
-  }
-}
+app.listen(port, () => {
+  console.log(`Backend server listening on port ${port}`);
 
-startServer();
+  if (!config.mongoUri) {
+    console.warn("MONGODB_URI is not configured; database-dependent API requests will return HTTP 503.");
+    return;
+  }
+
+  void connectDatabase().catch(() => {
+    console.error("Backend is running without a database connection; database-dependent API requests will return HTTP 503.");
+  });
+});

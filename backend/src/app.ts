@@ -16,8 +16,9 @@ app.use("/api", routes);
 
 app.get("/health", (_req, res) => {
   const isDatabaseConnected = mongoose.connection.readyState === 1;
-  res.status(isDatabaseConnected ? 200 : 503).json({
-    status: isDatabaseConnected ? "ok" : "unavailable",
+  res.status(200).json({
+    status: "ok",
+    database: isDatabaseConnected ? "connected" : "disconnected",
   });
 });
 

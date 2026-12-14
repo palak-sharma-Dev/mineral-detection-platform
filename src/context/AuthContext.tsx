@@ -9,7 +9,7 @@ import {
   useMemo,
   useState,
 } from "react";
-import { apiRequest, getAuthToken, setAuthToken } from "@/lib/api";
+import { ApiError, apiRequest, getAuthToken, setAuthToken } from "@/lib/api";
 
 export type UserRole = "customer" | "admin" | "expert";
 export type UserStatus = "active" | "inactive";
@@ -97,8 +97,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setHasSession(true);
       setUser(currentUser);
       return currentUser;
-    } catch {
-      clearSession();
+    } catch (error) {
+      if (!(error instanceof ApiError) || (error.status !== 0 && error.status !== 503)) {
+        clearSession();
+      } else {
+        setHasSession(false);
+        setUser(null);
+      }
+
       return null;
     }
   }, [clearSession]);

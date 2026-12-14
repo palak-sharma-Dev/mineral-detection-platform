@@ -92,7 +92,7 @@ mineral-detection-platform/
 ### Prerequisites
 
 - Node.js and npm
-- A MongoDB instance (local or hosted)
+- MongoDB only when database-backed platform features are needed
 - An AI prediction service only if mineral analysis is to be enabled
 - Razorpay credentials only if you want to enable payment processing
 
@@ -120,7 +120,8 @@ PORT=4000
 CORS_ORIGIN=http://localhost:3000
 NODE_ENV=development
 
-MONGODB_URI=mongodb://127.0.0.1:27017/garudai
+# Optional: omit while running without MongoDB
+# MONGODB_URI=mongodb://127.0.0.1:27017/garudai
 JWT_SECRET=replace_with_a_long_random_secret
 
 # Optional: required only for Razorpay payment processing
@@ -128,7 +129,7 @@ RAZORPAY_KEY_ID=your_razorpay_key_id
 RAZORPAY_KEY_SECRET=your_razorpay_key_secret
 ```
 
-Replace the example values with your own valid configuration. The backend requires `MONGODB_URI` and `JWT_SECRET`; AI service credentials are not required for startup. Without a configured model service, uploads are saved and the UI reports that analysis is unavailable. Keep environment files and private credentials out of version control.
+Replace the example values with your own valid configuration. `JWT_SECRET` is required; `MONGODB_URI` is optional while database setup is postponed. Without MongoDB, the backend still starts and serves `/health`, while database-backed API requests return HTTP 503. AI service credentials are not required for startup. When MongoDB is configured without a model service, uploaded images are saved and the UI reports that analysis is unavailable without fabricating predictions. Keep environment files and private credentials out of version control.
 
 ### 4. Install dependencies
 

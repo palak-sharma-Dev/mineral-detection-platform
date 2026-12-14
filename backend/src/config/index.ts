@@ -57,7 +57,7 @@ export const config = {
   port,
   corsOrigins,
   nodeEnv,
-  mongoUri: getEnv("MONGODB_URI"),
+  mongoUri: process.env.MONGODB_URI?.trim() || undefined,
   jwtSecret: getEnv("JWT_SECRET"),
   aiBaseUrl: process.env.AI_BASE_URL?.trim() || undefined,
   aiApiKey: process.env.AI_API_KEY?.trim() || undefined,
